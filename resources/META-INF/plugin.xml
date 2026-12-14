@@ -1,0 +1,54 @@
+<idea-plugin>
+    <id>helangel.azur-theme</id>
+    <version>2026.3</version>
+
+    <name>Azur Theme</name>
+    <category>UI</category>
+    <idea-version since-build="253"/>
+    <vendor email="Helangel.Li@outlook.com"
+            url="https://github.com/CovnoHelangel">
+        Helangel
+    </vendor>
+
+    <change-notes><![CDATA[
+        <h2>2026.3</h2>
+        <ul>
+            <li>Overhaul New UI and Islands themes with semantic Gruvbox-inspired surface and accent tokens.</li>
+            <li>Refine syntax highlighting for operators, numbers, deep amber-gold brackets, and 5-level Gruvbox Rainbow Brackets.</li>
+            <li>Add dedicated colors for Python annotations and type parameters, full VCS file status colors, and Block Terminal styling.</li>
+            <li>Target JetBrains IDEs 2025.3+ (since-build 253).</li>
+        </ul>
+
+        <h2>2026.1.0.0</h2>
+        <ul>
+            <li>Optimize bracket and parentheses highlighting.</li>
+        </ul>
+
+        <h2>2025.1.0.0</h2>
+        <ul>
+            <li>Initial release of Azur Theme with New UI and Islands dark variants.</li>
+        </ul>
+    ]]></change-notes>
+
+    <description><![CDATA[
+        <p>A warm, Gruvbox-inspired dark theme suite for JetBrains IDEs (2025.3+), crafted for both the <b>Islands</b> UI and the <b>New UI</b>.</p>
+        <ul>
+            <li><b>4 Variants</b>: Azur, Azur Blue, [Islands] Azur, and [Islands] Azur Blue.</li>
+            <li><b>Balanced Syntax Highlighting</b>: Gruvbox warm tones paired with Darcula-familiar function calls and built-ins, tuned operators and numbers, and full 5-level Rainbow Brackets support.</li>
+            <li><b>Cohesive Interface</b>: Low-glare surfaces with unified teal accents across tabs, toolbars, tool windows, debugger, and terminal.</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.lang</depends>
+    <extensions defaultExtensionNs="com.intellij">
+        <themeProvider id="9737f597-8910-42bc-b462-28ee831703a9"
+                       path="/theme/azur.theme.json"/>
+        <themeProvider id="367dc7dc-fa43-4077-a35a-131d540116e8"
+                       path="/theme/azur_blue.theme.json"/>
+        <themeProvider id="257a037b-0a83-423e-8406-d741f9d83f03"
+                       path="/theme/islands/islands.azur.theme.json"/>
+        <themeProvider id="7677ded6-4d0f-41ba-acf2-75a07ff7bb3a"
+                       path="/theme/islands/islands.azur_blue.theme.json"/>
+    </extensions>
+    <actions/>
+</idea-plugin>
