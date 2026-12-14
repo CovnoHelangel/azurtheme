@@ -1,0 +1,68 @@
+name: Release Theme JAR
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and validate plugin resources
+        id: meta
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, xml.etree.ElementTree as ET
+
+          res = pathlib.Path("resources")
+          plugin_xml = ET.parse(res / "META-INF/plugin.xml").getroot()
+          xml_version = plugin_xml.findtext("version", "").strip()
+          if not xml_version:
+              raise SystemExit("Missing <version> in resources/META-INF/plugin.xml")
+
+          for p in res.rglob("*.theme.json"):
+              json.loads(p.read_text(encoding="utf-8"))
+          for p in res.rglob("*.xml"):
+              ET.parse(p)
+
+          ref_name = os.environ.get("GITHUB_REF_NAME", "")
+          ref_type = os.environ.get("GITHUB_REF_TYPE", "")
+          if ref_type == "tag":
+              tag = ref_name
+              tag_ver = tag[1:] if tag.startswith("v") else tag
+              if tag_ver != xml_version:
+                  raise SystemExit(f"Tag version ({tag_ver}) does not match plugin.xml <version> ({xml_version})")
+          else:
+              tag = f"v{xml_version}"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"tag={tag}\n")
+              out.write(f"version={xml_version}\n")
+          print(f"Validated resources for {tag}")
+          PY
+
+      - name: Package azurtheme.jar
+        run: |
+          (cd resources && zip -r ../azurtheme.jar .)
+          unzip -l azurtheme.jar
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release upload "${RELEASE_TAG}" azurtheme.jar --clobber
+          else
+            gh release create "${RELEASE_TAG}" azurtheme.jar \
+              --title "Azur Theme ${RELEASE_TAG}" \
+              --generate-notes
+          fi
