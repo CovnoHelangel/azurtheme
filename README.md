@@ -28,14 +28,20 @@ A warm, Gruvbox-inspired dark theme suite for JetBrains IDEs (`2025.3+`), crafte
 
 ## Installation
 
-1. Download `azurtheme.jar` from the latest [GitHub Release](../../releases/latest) (or build locally from `resources/`).
+1. Download `azurtheme.jar` from the latest [GitHub Release](https://github.com/CovnoHelangel/azurtheme/releases/latest) or [GitLab Release](https://gitlab.com/CovnoHelangel/azurtheme/-/releases/permalink/latest) — or package it locally from `resources/`:
+   ```bash
+   (cd resources && zip -r ../azurtheme.jar .)
+   ```
 2. Open your JetBrains IDE and go to **Settings → Plugins → ⚙️ → Install Plugin from Disk...**.
 3. Select `azurtheme.jar` and restart the IDE if prompted.
 4. Go to **Settings → Appearance & Behavior → Appearance → Theme** and pick one of the four Azur variants.
 
 ## Release Workflow
 
-Pushing a version tag matching `<version>` in `resources/META-INF/plugin.xml` (e.g., `v2026.3`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml) to validate the theme resources, package `azurtheme.jar`, and publish it to GitHub Releases.
+Pushing a version tag matching `<version>` in `resources/META-INF/plugin.xml` (e.g., `v2026.3`) automatically validates the theme resources, packages `azurtheme.jar`, and publishes releases on both platforms:
+
+- **GitLab**: [`.gitlab-ci.yml`](.gitlab-ci.yml) uploads `azurtheme.jar` to the Generic Package Registry and publishes a GitLab Release.
+- **GitHub**: [`.github/workflows/release.yml`](.github/workflows/release.yml) builds and attaches `azurtheme.jar` to a GitHub Release (triggered directly or via GitLab Push Mirroring).
 
 ## Project Structure
 
@@ -44,6 +50,8 @@ azurtheme/
 ├── .github/
 │   └── workflows/
 │       └── release.yml                             # Tag-triggered JAR build & GitHub Release
+├── .gitlab-ci.yml                                  # Tag-triggered JAR build & GitLab Release
+├── LICENSE                                         # MIT License
 └── resources/
     ├── META-INF/
     │   └── plugin.xml                              # Plugin descriptor & theme providers

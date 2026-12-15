@@ -1,0 +1,83 @@
+stages:
+  - build
+  - upload
+  - release
+
+variables:
+  JAR_NAME: "azurtheme.jar"
+  PACKAGE_REGISTRY_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/azurtheme/${CI_COMMIT_TAG}"
+
+build:
+  stage: build
+  image: python:3-alpine
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+  script:
+    - |
+      python3 - <<'PY'
+      import json, os, pathlib, xml.etree.ElementTree as ET, zipfile
+
+      res = pathlib.Path("resources")
+      plugin_xml = ET.parse(res / "META-INF/plugin.xml").getroot()
+      xml_version = plugin_xml.findtext("version", "").strip()
+      if not xml_version:
+          raise SystemExit("Missing <version> in resources/META-INF/plugin.xml")
+
+      tag = os.environ["CI_COMMIT_TAG"]
+      tag_ver = tag[1:] if tag.startswith("v") else tag
+      if tag_ver != xml_version:
+          raise SystemExit(f"Tag version ({tag_ver}) does not match plugin.xml <version> ({xml_version})")
+
+      for p in sorted(res.rglob("*.theme.json")):
+          json.loads(p.read_text(encoding="utf-8"))
+      for p in sorted(res.rglob("*.xml")):
+          ET.parse(p)
+
+      jar_name = os.environ["JAR_NAME"]
+      with zipfile.ZipFile(jar_name, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+          for p in sorted(res.rglob("*")):
+              if p.is_file():
+                  zf.write(p, p.relative_to(res).as_posix())
+
+      with zipfile.ZipFile(jar_name) as zf:
+          print("\n".join(zf.namelist()))
+      print(f"Built {jar_name} for {tag}")
+      PY
+  artifacts:
+    expire_in: 1 hour
+    paths:
+      - ${JAR_NAME}
+
+upload:
+  stage: upload
+  image: curlimages/curl:latest
+  needs:
+    - build
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+  script:
+    - |
+      curl --fail-with-body --silent --show-error \
+        --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+        --upload-file "${JAR_NAME}" \
+        "${PACKAGE_REGISTRY_URL}/${JAR_NAME}"
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  needs:
+    - upload
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+  script:
+    - echo "Creating GitLab release for ${CI_COMMIT_TAG}"
+  release:
+    tag_name: "$CI_COMMIT_TAG"
+    name: "Azur Theme $CI_COMMIT_TAG"
+    description: "Azur Theme $CI_COMMIT_TAG release."
+    assets:
+      links:
+        - name: "${JAR_NAME}"
+          url: "${PACKAGE_REGISTRY_URL}/${JAR_NAME}"
+          filepath: "/${JAR_NAME}"
+          link_type: "package"
